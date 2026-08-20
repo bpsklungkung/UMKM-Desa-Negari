@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Direktori UMKM — Desa Negari</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --cream:#FFFDF1;
+  --peach:#FFCE99;
+  --orange:#FF9644;
+  --brown:#562F00;
+  --brown-deep:#3a1f00;
+  --peach-soft:#FFE7C9;
+  --white:#FFFFFF;
+  --shadow: 0 6px 20px rgba(86,47,0,0.10);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--cream);
+  color:var(--brown-deep);
+  font-family:'Inter',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+
+h1,h2,h3,.display{
+  font-family:'Fraunces',serif;
+  color:var(--brown-deep);
+  margin:0;
+}
+
+/* ===== Header ===== */
+.hero{
+  background: linear-gradient(135deg, var(--brown) 0%, #7a4310 55%, var(--orange) 130%);
+  padding:38px 28px 46px;
+  position:relative;
+  overflow:hidden;
+}
+.hero::after{
+  content:"";
+  position:absolute; right:-60px; top:-60px;
+  width:260px; height:260px; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,150,68,0.35), transparent 70%);
+}
+.hero-inner{
+  max-width:1280px; margin:0 auto; position:relative; z-index:1;
+  display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap;
+}
+.hero-eyebrow{
+  color:var(--peach); font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+  font-size:12px; margin-bottom:10px; font-family:'Inter',sans-serif;
+}
+.hero h1{ color:var(--cream); font-size:clamp(28px,4vw,42px); font-weight:600; line-height:1.1; }
+.hero p{ color:var(--peach-soft); margin-top:8px; font-size:15px; max-width:520px; }
+
+.hero-stats{ display:flex; gap:14px; flex-wrap:wrap; }
+.stat-pill{
+  background:rgba(255,253,241,0.12);
+  border:1px solid rgba(255,206,153,0.35);
+  border-radius:14px;
+  padding:12px 18px;
+  min-width:108px;
+  backdrop-filter:blur(4px);
+}
+.stat-pill .num{ color:var(--cream); font-family:'Fraunces',serif; font-size:26px; font-weight:600; line-height:1; }
+.stat-pill .lbl{ color:var(--peach-soft); font-size:11px; margin-top:4px; letter-spacing:.05em; }
+
+/* ===== Layout ===== */
+.wrap{ max-width:1280px; margin:0 auto; padding:0 28px 60px; }
+
+/* ===== Filter bar ===== */
+.filterbar{
+  background:var(--white);
+  border:1px solid var(--peach-soft);
+  border-radius:18px;
+  box-shadow:var(--shadow);
+  padding:18px 20px;
+  margin-top:-26px;
+  position:relative; z-index:5;
+  display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;
+}
+.field{ display:flex; flex-direction:column; gap:6px; flex:1 1 190px; min-width:170px; }
+.field label{ font-size:11.5px; font-weight:600; color:var(--brown); text-transform:uppercase; letter-spacing:.05em; }
+.field select, .field input{
+  border:1.5px solid var(--peach-soft);
+  background:var(--cream);
+  border-radius:10px;
+  padding:10px 12px;
+  font-family:'Inter',sans-serif;
+  font-size:13.5px;
+  color:var(--brown-deep);
+  outline:none;
+  transition:border-color .15s;
+}
+.field select:focus, .field input:focus{ border-color:var(--orange); }
+.btn-reset{
+  border:none; background:var(--peach-soft); color:var(--brown);
+  padding:10px 16px; border-radius:10px; font-weight:600; font-size:13px;
+  cursor:pointer; white-space:nowrap; transition:background .15s;
+}
+.btn-reset:hover{ background:var(--peach); }
+.result-count{ font-size:12.5px; color:var(--brown); font-weight:600; margin-left:auto; align-self:center; white-space:nowrap; }
+
+/* ===== Section headers ===== */
+.section-head{ display:flex; align-items:baseline; justify-content:space-between; margin:38px 0 14px; flex-wrap:wrap; gap:8px;}
+.section-head h2{ font-size:20px; font-weight:600; }
+.section-head .tag{ font-size:11px; color:var(--brown); background:var(--peach-soft); padding:4px 10px; border-radius:100px; font-weight:600; letter-spacing:.04em;}
+
+/* ===== Map + Chart row ===== */
+.map-chart-row{
+  display:flex;
+  gap:18px;
+  align-items:stretch;
+  width:100%;
+}
+.map-col{
+  flex:1 1 62%;
+  min-width:0;
+  height:520px;
+  border-radius:18px;
+  border:1px solid var(--peach-soft);
+  box-shadow:var(--shadow);
+}
+.chart-col{
+  flex:1 1 36%;
+  min-width:280px;
+  max-width:420px;
+  display:flex;
+  flex-direction:column;
+}
+.chart-card{
+  background:var(--white);
+  border:1px solid var(--peach-soft);
+  border-radius:18px;
+  box-shadow:var(--shadow);
+  padding:16px 18px;
+}
+.chart-card-head{
+  font-family:'Fraunces',serif;
+  font-size:15px; font-weight:600; color:var(--brown-deep);
+  margin-bottom:12px;
+}
+.chart-controls{ display:flex; gap:10px; margin-bottom:14px; }
+.chart-controls .field{ flex:1; min-width:0; }
+.chart-controls .field label{ font-size:10.5px; }
+.chart-controls .field select{ padding:8px 10px; font-size:12.5px; }
+.chart-canvas-wrap{
+  position:relative;
+  flex:1;
+  min-height:340px;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+.chart-inner{
+  height:100%;
+  min-width:100%;
+}
+@media (max-width:900px){
+  .map-chart-row{ flex-direction:column; }
+  .map-col{ flex:1 1 auto; width:100%; }
+  .chart-col{ max-width:100%; }
+  .chart-canvas-wrap{ min-height:280px; }
+}
+.leaflet-popup-content-wrapper{ border-radius:14px; padding:2px; }
+.leaflet-popup-content{ margin:14px 16px; font-family:'Inter',sans-serif; width:240px !important; }
+.leaflet-popup-tip{ background:var(--white); }
+.popup-title{ font-family:'Fraunces',serif; font-size:15.5px; font-weight:600; color:var(--brown-deep); margin-bottom:4px; }
+.popup-badges{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.popup-badge{ background:var(--peach-soft); color:var(--brown); font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:100px; }
+.popup-row{ font-size:12.5px; color:#5a4230; margin-bottom:5px; line-height:1.4; }
+.popup-row b{ color:var(--brown-deep); }
+.popup-actions{ display:flex; gap:8px; margin-top:10px; }
+.popup-actions a{
+  flex:1; text-align:center; text-decoration:none; font-size:11.5px; font-weight:700;
+  padding:7px 6px; border-radius:8px;
+}
+.wa-btn{ background:#25D366; color:#fff; }
+.mail-btn{ background:var(--orange); color:#fff; }
+.gmaps-btn{ background:var(--brown); color:#fff; flex:1; }
+.no-contact{ font-size:11px; color:#a08a70; font-style:italic; }
+
+.pin-icon{ filter:drop-shadow(0 2px 3px rgba(58,31,0,0.35)); }
+
+.map-legend{
+  background:rgba(255,253,241,0.95);
+  border:1px solid var(--peach-soft);
+  border-radius:12px;
+  padding:10px 12px;
+  box-shadow:var(--shadow);
+  font-family:'Inter',sans-serif;
+  max-height:180px;
+  overflow-y:auto;
+  min-width:150px;
+}
+.legend-title{ font-size:10.5px; font-weight:700; color:var(--brown); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px; }
+.legend-row{ display:flex; align-items:center; gap:7px; font-size:12px; color:var(--brown-deep); padding:2px 0; }
+.legend-dot{ width:10px; height:10px; border-radius:50%; flex-shrink:0; border:1.5px solid #fff; box-shadow:0 0 0 1px rgba(86,47,0,0.2); }
+.legend-dot.square{ border-radius:3px; }
+
+.sls-legend{
+  background:rgba(255,253,241,0.95);
+  border:1px solid var(--peach-soft);
+  border-radius:12px;
+  padding:10px 12px;
+  box-shadow:var(--shadow);
+  font-family:'Inter',sans-serif;
+  min-width:150px;
+}
+.sls-toggle{
+  display:flex; align-items:center; gap:6px;
+  font-size:12.5px; color:var(--brown-deep); font-weight:600;
+  margin-left:auto;
+  cursor:pointer; user-select:none;
+}
+.sls-toggle input{ accent-color: var(--orange); width:14px; height:14px; cursor:pointer; }
+.sls-label-tag{
+  background:rgba(255,253,241,0.92);
+  border:1px solid rgba(86,47,0,0.25);
+  border-radius:6px;
+  padding:1px 6px;
+  font-family:'Inter',sans-serif;
+  font-size:11px;
+  font-weight:700;
+  color:var(--brown-deep);
+  box-shadow:0 1px 4px rgba(86,47,0,0.15);
+  white-space:nowrap;
+}
+
+/* ===== Table ===== */
+.table-card{
+  background:var(--white); border:1px solid var(--peach-soft); border-radius:18px;
+  box-shadow:var(--shadow); padding:18px 20px 24px; overflow-x:auto;
+}
+table.dataTable{
+  width:100% !important;
+  border-collapse:separate !important;
+  border-spacing:0;
+  font-family:'Nunito', sans-serif;
+  font-size:13px;
+  font-weight:500;
+}
+table.dataTable thead th{
+  background:var(--brown);
+  color:var(--cream) !important;
+  font-family:'Nunito',sans-serif;
+  font-weight:700;
+  font-size:11.5px;
+  text-transform:uppercase;
+  letter-spacing:.03em;
+  padding:11px 10px !important;
+  border:none !important;
+}
+table.dataTable thead th:first-child{ border-radius:10px 0 0 10px; }
+table.dataTable thead th:last-child{ border-radius:0 10px 10px 0; }
+table.dataTable tbody td{
+  padding:10px !important;
+  border-bottom:1px solid var(--peach-soft) !important;
+  vertical-align:top;
+  color:var(--brown-deep);
+  font-family:'Nunito',sans-serif;
+  font-weight:500;
+  line-height:1.45;
+}
+table.dataTable tbody tr:hover{ background:var(--cream); cursor:pointer; }
+table.dataTable tbody tr.row-selected{ background:var(--peach-soft) !important; }
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select{
+  border:1.5px solid var(--peach-soft); border-radius:8px; padding:5px 8px; outline:none;
+}
+.dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter{ color:var(--brown); font-size:12.5px; }
+.dataTables_wrapper .dataTables_paginate .paginate_button{ border-radius:8px !important; padding:4px 10px !important; }
+.dataTables_wrapper .dataTables_paginate .paginate_button.current{
+  background:var(--orange) !important; color:#fff !important; border:none !important;
+}
+.tag-usaha{
+  display:inline-block; background:var(--peach-soft); color:var(--brown);
+  font-size:11px; font-weight:600; padding:3px 8px; border-radius:100px;
+}
+.wa-cell-btn{
+  display:inline-block; background:#25D366; color:#fff; text-decoration:none;
+  font-size:12px; font-weight:800; padding:8px 14px; border-radius:8px;
+  white-space:nowrap; text-align:center; min-width:44px;
+}
+.wa-cell-btn:hover{ opacity:.88; }
+.cell-btn{ display:inline-block; text-decoration:none; text-align:center; min-width:40px; padding:7px 12px; border-radius:8px; font-weight:800; font-size:13px; }
+.maps-cell-btn{ background:var(--orange); color:#fff; }
+.maps-cell-btn:hover{ opacity:.88; }
+.cell-btn-disabled{ color:#c9b79c; font-size:13px; }
+table.dataTable tbody td:nth-last-child(1),
+table.dataTable tbody td:nth-last-child(2){ text-align:center; }
+
+.footer-note{ text-align:center; color:#a08a70; font-size:11.5px; margin-top:28px; }
+
+@media (max-width:640px){
+  .hero{ padding:28px 18px 40px; }
+  .wrap{ padding:0 14px 40px; }
+  #map{ height:400px; }
+  .result-count{ margin-left:0; }
+}
+table.dataTable thead th:nth-child(5){
+  min-width:160px !important;
+  white-space:nowrap !important;
+}
+
+.company-header{
+  white-space:nowrap;
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Direktori Usaha</div>
+      <h1>UMKM Desa Negari</h1>
+      <p>Peta Sebaran UMKM Desa Negari, Kec. Banjarangkan, Kab. Klungkung</p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-pill"><div class="num" id="statTotal">–</div><div class="lbl">TOTAL USAHA</div></div>
+      <div class="stat-pill"><div class="num" id="statJenis">–</div><div class="lbl">JENIS USAHA</div></div>
+      <div class="stat-pill"><div class="num" id="statPeta">–</div><div class="lbl">TITIK DI PETA</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="filterbar">
+    <div class="field">
+      <label for="fJenis">Jenis Usaha</label>
+      <select id="fJenis"><option value="">Semua</option></select>
+    </div>
+    <div class="field">
+      <label for="fLapangan">Lapangan Usaha</label>
+      <select id="fLapangan"><option value="">Semua</option></select>
+    </div>
+    <div class="field">
+      <label for="fIndustri">Jenis Industri</label>
+      <select id="fIndustri"><option value="">Semua</option></select>
+    </div>
+    <div class="field">
+      <label for="fColorBy">🎨 Warnai Marker</label>
+      <select id="fColorBy">
+        <option value="LAPANGAN_USAHA" selected>Lapangan Usaha</option>
+        <option value="JENIS_USAHA">Jenis Usaha</option>
+      </select>
+    </div>
+    <div class="field" style="flex:1 1 220px;">
+      <label for="fSearch">Cari nama / alamat / produk</label>
+      <input type="text" id="fSearch" placeholder="Contoh: dupa, rempeyek, konveksi...">
+    </div>
+    <button class="btn-reset" id="btnReset">Reset Filter</button>
+    <div class="result-count" id="resultCount"></div>
+  </div>
+
+  <div class="section-head">
+    <h2>Peta Sebaran Usaha</h2>
+    <span class="tag" id="mapTag">memuat data...</span>
+    <label class="sls-toggle" for="toggleSls">
+      <input type="checkbox" id="toggleSls" checked>
+      Tampilkan Batas SLS
+    </label>
+  </div>
+  <div class="map-chart-row">
+    <div id="map" class="map-col"></div>
+    <div class="chart-card chart-col">
+      <div class="chart-card-head">📊 Pilih Grafik</div>
+      <div class="chart-controls">
+        <div class="field">
+          <label for="chartVar">Variabel</label>
+          <select id="chartVar">
+            <option value="JENIS_USAHA">Jenis Usaha</option>
+            <option value="LAPANGAN_USAHA">Lapangan Usaha</option>
+            <option value="JENIS_INDUSTRI">Jenis Industri</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="chartType">Tipe</label>
+          <select id="chartType">
+            <option value="bar">Bar</option>
+            <option value="pie">Pie</option>
+            <option value="doughnut">Donat</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap">
+        <div id="chartInner" class="chart-inner">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>Tabel Data Usaha</h2>
+    <span class="tag">Tabel Usaha</span>
+  </div>
+  <div class="table-card">
+    <table id="dataTable" class="display" style="width:100%">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Jenis Usaha</th>
+          <th>Lapangan Usaha</th>
+          <th>Jenis Industri</th>
+          <th><span class="company-header">NAMA PERUSAHAAN</span><br><span>(TAHUN)</span></th>
+          <th>Nama Pemilik</th>
+          <th>Alamat</th>
+          <th>Jenis Produk</th>
+          <th>TK Pria</th>
+          <th>TK Wanita</th>
+          <th>WA</th>
+          <th>Maps</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="footer-note">Badan Pusat Statistik Kabupaten Klungkung</div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ5CebDhEmn2bXcwomeH7g3WIBT4tBoYPkFldg2jAqb_VUeD2JZqCKzqDyR1Rq_I_WoikUQRzos34Am/pub?output=csv";
+
+let RAW = [];          // all parsed rows
+let markersLayer = null;
+let map = null;
+let slsLayer = null;
+let slsLegendControl = null;
+
+const SLS_GEOJSON = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"idsls": "51050200010001", "nmsls": "BANJAR TEGAL BESAR", "nmdesa": "NEGARI", "nmkec": "BANJARANGKAN", "kk": "120", "luas": 579153.8, "muatan": "161", "usaha": 38, "nama_ketua": "NI KETUT MENTIKAWATI"}, "geometry": {"type": "MultiPolygon", "coordinates": [[[[115.378099, -8.573125], [115.378126, -8.573151], [115.378135, -8.573251], [115.37813, -8.573356], [115.378011, -8.573533], [115.377449, -8.574207], [115.377197, -8.574599], [115.376704, -8.574709], [115.375691, -8.574806], [115.375305, -8.574794], [115.374343, -8.574861], [115.373649, -8.574861], [115.372564, -8.574832], [115.371345, -8.574804], [115.370629, -8.574913], [115.370667, -8.57467], [115.370715, -8.574493], [115.370779, -8.574268], [115.370861, -8.573753], [115.370956, -8.572744], [115.370938, -8.572544], [115.370955, -8.572462], [115.370963, -8.572419], [115.37102, -8.571973], [115.370913, -8.571484], [115.370692, -8.570981], [115.370617, -8.570217], [115.370649, -8.569874], [115.370603, -8.569564], [115.370686, -8.569153], [115.370681, -8.568967], [115.370713, -8.5688], [115.371356, -8.568669], [115.374408, -8.568198], [115.374885, -8.56813], [115.3754, -8.568056], [115.378003, -8.568037], [115.379815, -8.568083], [115.379842, -8.568086], [115.379838, -8.568093], [115.379724, -8.568373], [115.379562, -8.568568], [115.37941, -8.568806], [115.379088, -8.569043], [115.378861, -8.569073], [115.378635, -8.569156], [115.378254, -8.569239], [115.377826, -8.569335], [115.377534, -8.569495], [115.377439, -8.569608], [115.377368, -8.56984], [115.377332, -8.569995], [115.377439, -8.570215], [115.3776, -8.57044], [115.377621, -8.570532], [115.377691, -8.570801], [115.377931, -8.57094], [115.378036, -8.571065], [115.37817, -8.571228], [115.378208, -8.571401], [115.378088, -8.571702], [115.377903, -8.571714], [115.377888, -8.571709], [115.377886, -8.571866], [115.37809, -8.572586], [115.378138, -8.572594], [115.378099, -8.573125]]]]}}, {"type": "Feature", "properties": {"idsls": "51050200010002", "nmsls": "BANJAR NEGARI", "nmdesa": "NEGARI", "nmkec": "BANJARANGKAN", "kk": "103", "luas": 967563.3, "muatan": "140", "usaha": 34, "nama_ketua": "I WAYAN SURADNYA"}, "geometry": {"type": "MultiPolygon", "coordinates": [[[[115.379501, -8.566228], [115.379551, -8.566446], [115.379558, -8.566488], [115.379635, -8.566634], [115.379648, -8.566648], [115.379662, -8.566651], [115.379816, -8.566717], [115.379931, -8.566792], [115.38006, -8.567041], [115.380067, -8.567141], [115.380109, -8.567403], [115.380033, -8.56775], [115.379847, -8.568078], [115.379842, -8.568086], [115.379815, -8.568083], [115.378003, -8.568037], [115.3754, -8.568056], [115.374885, -8.56813], [115.374408, -8.568198], [115.371356, -8.568669], [115.370713, -8.5688], [115.370716, -8.568785], [115.370699, -8.568636], [115.370679, -8.568464], [115.370689, -8.568278], [115.370709, -8.568053], [115.370744, -8.567895], [115.370749, -8.567785], [115.370813, -8.567493], [115.370832, -8.567364], [115.370938, -8.567005], [115.370963, -8.566708], [115.370938, -8.566551], [115.370895, -8.566416], [115.370771, -8.566284], [115.370638, -8.56615], [115.370569, -8.566124], [115.370508, -8.566101], [115.370385, -8.566134], [115.370268, -8.56616], [115.370218, -8.56621], [115.370189, -8.566302], [115.370135, -8.566412], [115.370067, -8.566487], [115.369977, -8.566565], [115.369903, -8.566754], [115.369833, -8.566827], [115.369691, -8.566822], [115.369498, -8.566699], [115.369315, -8.566449], [115.369233, -8.566267], [115.369233, -8.56606], [115.369326, -8.565707], [115.369379, -8.565471], [115.369376, -8.565396], [115.369312, -8.565175], [115.369248, -8.565043], [115.369123, -8.564893], [115.369094, -8.564722], [115.369094, -8.564565], [115.36908, -8.564468], [115.369111, -8.564244], [115.369178, -8.564123], [115.369191, -8.564056], [115.369355, -8.563808], [115.369369, -8.563665], [115.369305, -8.563576], [115.369194, -8.563472], [115.369155, -8.563405], [115.369066, -8.56329], [115.36893, -8.563279], [115.36877, -8.563347], [115.368527, -8.563518], [115.368448, -8.563711], [115.368277, -8.563883], [115.368134, -8.563968], [115.367949, -8.564047], [115.367713, -8.564075], [115.367573, -8.563973], [115.367593, -8.563736], [115.367688, -8.563647], [115.367776, -8.563479], [115.367906, -8.56328], [115.368163, -8.562923], [115.368329, -8.562641], [115.368462, -8.562604], [115.369188, -8.562623], [115.36976, -8.562545], [115.370456, -8.56238], [115.371414, -8.562048], [115.372019, -8.561739], [115.372102, -8.561697], [115.372116, -8.56169], [115.372123, -8.561732], [115.372682, -8.561699], [115.373035, -8.561656], [115.373208, -8.561618], [115.373242, -8.561486], [115.373263, -8.56121], [115.373265, -8.56121], [115.374292, -8.561096], [115.374795, -8.561053], [115.374852, -8.561049], [115.374784, -8.560889], [115.374765, -8.560808], [115.374765, -8.560751], [115.37477, -8.560699], [115.37476, -8.560627], [115.374689, -8.560523], [115.374712, -8.56048], [115.374869, -8.56047], [115.374965, -8.560442], [115.375269, -8.560404], [115.37545, -8.560389], [115.375689, -8.560319], [115.375855, -8.560147], [115.37579, -8.560045], [115.375765, -8.55998], [115.375808, -8.559941], [115.375858, -8.559934], [115.375976, -8.559916], [115.376086, -8.559908], [115.376233, -8.559888], [115.376344, -8.559873], [115.376404, -8.55987], [115.376551, -8.559848], [115.376715, -8.559841], [115.376832, -8.559816], [115.376868, -8.559791], [115.37684, -8.559616], [115.376822, -8.559531], [115.376783, -8.559388], [115.37679, -8.559224], [115.376808, -8.559102], [115.376822, -8.55897], [115.376825, -8.558895], [115.376836, -8.558831], [115.376822, -8.558756], [115.376786, -8.558696], [115.376733, -8.558699], [115.376722, -8.558546], [115.376693, -8.558349], [115.376679, -8.557917], [115.376647, -8.557614], [115.376629, -8.557396], [115.376622, -8.557257], [115.376611, -8.557082], [115.376608, -8.556986], [115.376597, -8.556857], [115.376583, -8.556747], [115.376568, -8.556636], [115.376581, -8.556553], [115.376532, -8.556198], [115.376549, -8.555964], [115.376528, -8.555657], [115.376521, -8.555533], [115.376507, -8.555447], [115.376492, -8.555368], [115.376464, -8.555276], [115.376467, -8.555197], [115.376539, -8.555122], [115.376635, -8.555072], [115.376778, -8.555044], [115.376981, -8.555011], [115.377135, -8.555011], [115.377313, -8.555026], [115.377352, -8.555044], [115.377469, -8.555136], [115.377755, -8.555082], [115.377945, -8.555005], [115.378168, -8.554809], [115.37817, -8.554807], [115.378171, -8.554807], [115.378171, -8.554807], [115.378413, -8.554712], [115.378607, -8.554923], [115.378691, -8.555168], [115.378721, -8.55608], [115.378637, -8.556532], [115.378798, -8.556723], [115.378852, -8.557052], [115.378733, -8.557294], [115.378595, -8.557895], [115.378641, -8.558358], [115.378664, -8.559113], [115.378725, -8.559944], [115.37866, -8.560434], [115.378698, -8.561188], [115.378473, -8.561667], [115.378358, -8.562119], [115.378339, -8.562448], [115.37822, -8.562593], [115.378197, -8.562712], [115.37827, -8.562999], [115.378285, -8.56316], [115.378067, -8.563313], [115.377975, -8.563428], [115.377959, -8.563442], [115.37797, -8.563601], [115.37831, -8.563747], [115.378665, -8.563906], [115.379053, -8.564033], [115.379201, -8.564246], [115.379336, -8.564476], [115.379344, -8.564513], [115.379423, -8.564869], [115.379572, -8.565133], [115.379793, -8.565297], [115.380044, -8.565527], [115.380063, -8.565544], [115.380061, -8.565545], [115.379972, -8.565633], [115.379663, -8.565938], [115.379584, -8.566022], [115.379532, -8.566152], [115.379501, -8.566228]]]]}}, {"type": "Feature", "properties": {"idsls": "51050200010003", "nmsls": "BANJAR SARIMERTHA", "nmdesa": "NEGARI", "nmkec": "BANJARANGKAN", "kk": "99", "luas": 550990.0, "muatan": "130", "usaha": 12, "nama_ketua": "I WAYAN PASEK"}, "geometry": {"type": "MultiPolygon", "coordinates": [[[[115.382942, -8.5607], [115.382881, -8.5609], [115.382834, -8.561175], [115.382948, -8.561587], [115.383014, -8.561922], [115.38303, -8.5625], [115.38294, -8.562765], [115.38274, -8.563355], [115.382562, -8.563451], [115.382349, -8.563637], [115.382272, -8.563661], [115.381491, -8.564003], [115.381106, -8.56417], [115.381019, -8.564425], [115.38103, -8.564584], [115.381006, -8.564746], [115.380982, -8.564783], [115.380873, -8.56495], [115.38085, -8.565001], [115.380801, -8.565112], [115.380611, -8.565236], [115.380373, -8.565383], [115.380063, -8.565544], [115.380044, -8.565527], [115.379793, -8.565297], [115.379572, -8.565133], [115.379423, -8.564869], [115.379344, -8.564513], [115.379336, -8.564476], [115.379201, -8.564246], [115.379053, -8.564033], [115.378665, -8.563906], [115.37831, -8.563747], [115.37797, -8.563601], [115.377959, -8.563442], [115.377975, -8.563428], [115.378067, -8.563313], [115.378285, -8.56316], [115.37827, -8.562999], [115.378197, -8.562712], [115.37822, -8.562593], [115.378339, -8.562448], [115.378358, -8.562119], [115.378473, -8.561667], [115.378698, -8.561188], [115.37866, -8.560434], [115.378725, -8.559944], [115.378664, -8.559113], [115.378641, -8.558358], [115.378595, -8.557895], [115.378733, -8.557294], [115.378852, -8.557052], [115.378798, -8.556723], [115.378637, -8.556532], [115.378721, -8.55608], [115.378691, -8.555168], [115.378607, -8.554923], [115.378413, -8.554712], [115.378429, -8.554706], [115.378642, -8.554605], [115.378761, -8.554548], [115.378762, -8.554548], [115.378976, -8.554566], [115.379408, -8.554551], [115.379609, -8.554551], [115.379745, -8.554611], [115.379779, -8.554634], [115.380318, -8.554608], [115.380689, -8.554622], [115.381448, -8.554474], [115.38146, -8.554468], [115.381802, -8.554315], [115.382066, -8.554229], [115.382859, -8.554022], [115.383338, -8.553898], [115.383356, -8.55392], [115.383395, -8.554439], [115.383375, -8.554481], [115.383353, -8.554602], [115.38341, -8.554738], [115.383446, -8.554782], [115.383615, -8.555592], [115.38361, -8.555616], [115.383529, -8.556011], [115.383373, -8.556546], [115.383353, -8.556671], [115.383225, -8.556837], [115.383143, -8.556926], [115.383075, -8.557099], [115.383103, -8.557265], [115.383168, -8.557394], [115.383175, -8.557425], [115.383069, -8.557732], [115.383092, -8.558266], [115.383076, -8.558412], [115.383114, -8.559101], [115.383054, -8.559247], [115.383019, -8.559331], [115.382991, -8.560351], [115.382938, -8.560514], [115.382943, -8.560534], [115.382942, -8.560698], [115.382942, -8.5607]]]]}}]};
+
+const SLS_COLORS = {
+  "BANJAR TEGAL BESAR": "#FF9644",
+  "BANJAR NEGARI": "#4C9A2A",
+  "BANJAR SARIMERTHA": "#6A4C93"
+};
+const SLS_COLOR_FALLBACK = ["#FF9644","#4C9A2A","#6A4C93","#2E86AB","#B8336A"];
+
+function getSlsColor(nmsls, idx){
+  return SLS_COLORS[nmsls] || SLS_COLOR_FALLBACK[idx % SLS_COLOR_FALLBACK.length];
+}
+let dt = null;
+let markerById = {};   // id -> leaflet marker
+let chart = null;      // Chart.js instance
+
+const CHART_LABELS = { JENIS_USAHA:"Jenis Usaha", LAPANGAN_USAHA:"Lapangan Usaha", JENIS_INDUSTRI:"Jenis Industri" };
+
+function parseCoord(v){
+  if(v===undefined||v===null) return null;
+  let s = String(v).trim();
+  if(s==="" || s==="-") return null;
+  s = s.replace(",", ".");
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function cleanTxt(v){
+  return (v===undefined||v===null) ? "" : String(v).trim();
+}
+
+function parseNum(v){
+  if(v===undefined||v===null) return null;
+  const s = String(v).trim();
+  if(s===""||s==="-") return null;
+  const n = parseInt(s.replace(/[^\d-]/g,""), 10);
+  return isNaN(n) ? null : n;
+}
+
+function waLink(raw){
+  if(!raw) return null;
+  let digits = String(raw).replace(/[^0-9]/g,"");
+  if(digits.length < 8) return null;
+  if(digits.startsWith("0")) digits = "62" + digits.slice(1);
+  else if(!digits.startsWith("62")) digits = "62" + digits;
+  return "https://wa.me/" + digits;
+}
+
+const CATEGORY_PALETTE = ["#FF9644","#562F00","#2E86AB","#4C9A2A","#B8336A","#D4A017","#6A4C93","#008080","#C1440E","#4C5C7D","#8C6A00","#A13D63"];
+let CATEGORY_COLORS = {};
+let colorByField = "LAPANGAN_USAHA";
+const COLOR_FIELD_LABEL = { LAPANGAN_USAHA: "Lapangan Usaha", JENIS_USAHA: "Jenis Usaha" };
+
+function getCategoryColor(cat){
+  const key = cat || "Lainnya";
+  if(!CATEGORY_COLORS[key]) return "#999999";
+  return CATEGORY_COLORS[key];
+}
+
+function buildCategoryColors(data, field){
+  field = field || colorByField;
+  const counts = computeCounts(data, field);
+  const cats = Object.keys(counts)
+    .filter(c => c && c !== "Tidak diketahui")
+    .sort((a,b) => counts[b] - counts[a]); // besar ke kecil
+  CATEGORY_COLORS = {};
+  cats.forEach((c,i)=>{ CATEGORY_COLORS[c] = CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]; });
+}
+
+function makeCircleIcon(color){
+  const svg = `
+  <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" class="pin-icon">
+    <circle cx="8" cy="8" r="6.2" fill="${color}" stroke="#FFFDF1" stroke-width="1.6"/>
+  </svg>`;
+  return L.divIcon({
+    html: svg,
+    className: "",
+    iconSize: [16,16],
+    iconAnchor: [8,8],
+    popupAnchor: [0,-8]
+  });
+}
+
+function buildSlsLayer(){
+  slsLayer = L.geoJSON(SLS_GEOJSON, {
+    style: function(feature){
+      const color = getSlsColor(feature.properties.nmsls, 0);
+      return {
+        color: color,
+        weight: 2.5,
+        opacity: 0.9,
+        fillColor: color,
+        fillOpacity: 0.14,
+        dashArray: null
+      };
+    },
+    onEachFeature: function(feature, layer){
+      const p = feature.properties;
+      const color = getSlsColor(p.nmsls, 0);
+
+      layer.bindTooltip(p.nmsls, {
+        permanent: true,
+        direction: "center",
+        className: "sls-label-tag"
+      });
+
+      layer.bindPopup(
+        `<div style="font-family:Inter,sans-serif;min-width:180px;">
+           <div style="font-weight:700;color:${color};margin-bottom:4px;">${p.nmsls}</div>
+           <div style="font-size:12.5px;line-height:1.6;color:#3a1f00;">
+             Desa/Kec: ${p.nmdesa}, ${p.nmkec}<br>
+             KK: ${p.kk ?? "-"} &nbsp;|&nbsp; Muatan: ${p.muatan ?? "-"}<br>
+             Usaha tercatat: ${p.usaha ?? "-"}<br>
+             Ketua SLS: ${p.nama_ketua ?? "-"}
+           </div>
+         </div>`
+      );
+
+      layer.on("mouseover", function(){ this.setStyle({ fillOpacity: 0.3, weight: 3.5 }); });
+      layer.on("mouseout", function(){ this.setStyle({ fillOpacity: 0.14, weight: 2.5 }); });
+    }
+  });
+
+  buildSlsLegend();
+}
+
+function buildSlsLegend(){
+  const existing = document.getElementById("slsLegend");
+  if(existing) existing.remove();
+
+  const SlsLegendControl = L.Control.extend({
+    options:{ position: 'topright' },
+    onAdd: function(){
+      const div = L.DomUtil.create('div','sls-legend');
+      div.id = "slsLegend";
+      let html = `<div class="legend-title">Batas SLS — Desa Negari</div>`;
+      Object.keys(SLS_COLORS).forEach(nm=>{
+        html += `<div class="legend-row"><span class="legend-dot square" style="background:${SLS_COLORS[nm]}"></span>${nm}</div>`;
+      });
+      div.innerHTML = html;
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    }
+  });
+  slsLegendControl = new SlsLegendControl();
+  slsLegendControl.addTo(map);
+}
+
+function buildLegend(){
+  const existing = document.getElementById("mapLegend");
+  if(existing) existing.remove();
+  const LegendControl = L.Control.extend({
+    options:{position:'bottomright'},
+    onAdd: function(){
+      const div = L.DomUtil.create('div','map-legend');
+      div.id = "mapLegend";
+      let html = `<div class="legend-title">${COLOR_FIELD_LABEL[colorByField] || "Kategori"}</div>`;
+      Object.keys(CATEGORY_COLORS).forEach(cat=>{
+        html += `<div class="legend-row"><span class="legend-dot" style="background:${CATEGORY_COLORS[cat]}"></span>${cat}</div>`;
+      });
+      div.innerHTML = html;
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    }
+  });
+  new LegendControl().addTo(map);
+}
+
+function buildPopupHTML(row){
+  const wa = waLink(row.KONTAK);
+  const email = row.EMAIL;
+  let actions = "";
+  if(wa || email){
+    actions = '<div class="popup-actions">';
+    if(wa) actions += `<a class="wa-btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`;
+    if(email) actions += `<a class="mail-btn" href="mailto:${email}" target="_blank" rel="noopener">Email</a>`;
+    actions += '</div>';
+  } else {
+    actions = '<div class="no-contact">Kontak tidak tersedia</div>';
+  }
+
+  return `
+    <div class="popup-title">${row.NAMA_PERUSAHAAN || "(tanpa nama)"}</div>
+    <div class="popup-badges">
+      <span class="popup-badge">${row.JENIS_USAHA||"-"}</span>
+      <span class="popup-badge">${row.LAPANGAN_USAHA||"-"}</span>
+    </div>
+    <div class="popup-row"><b>Industri:</b> ${row.JENIS_INDUSTRI||"-"}</div>
+    <div class="popup-row"><b>Pemilik:</b> ${row.NAMA_PEMILIK||"-"}</div>
+    <div class="popup-row"><b>Alamat:</b> ${row.ALAMAT||"-"}</div>
+    <div class="popup-row"><b>Produk:</b> ${row.JENIS_PRODUK||"-"}</div>
+    ${actions}
+    ${(row.LAT!==null && row.LNG!==null) ? `<div class="popup-actions" style="margin-top:6px;"><a class="gmaps-btn" href="https://www.google.com/maps?q=${row.LAT},${row.LNG}" target="_blank" rel="noopener">Lihat di Google Maps</a></div>` : ""}
+  `;
+}
+
+function populateSelect(sel, values){
+
+  const current = sel.value;
+
+  // Pecah setiap nilai berdasarkan tanda ;
+  const separated = [];
+
+  values.forEach(value => {
+
+    if (!value) return;
+
+    String(value)
+      .split(";")
+      .map(v => v.trim())
+      .filter(Boolean)
+      .forEach(v => separated.push(v));
+
+  });
+
+  // Hilangkan duplikat
+  const uniqueValues = [...new Set(separated)]
+    .sort((a,b) => a.localeCompare(b, 'id'));
+
+  sel.innerHTML = '<option value="">Semua</option>';
+
+  uniqueValues.forEach(v => {
+
+    const opt = document.createElement("option");
+
+    opt.value = v;
+    opt.textContent = v;
+
+    sel.appendChild(opt);
+
+  });
+
+  // Pertahankan pilihan sebelumnya jika masih tersedia
+  if ([...sel.options].some(o => o.value === current)) {
+    sel.value = current;
+  }
+
+}
+
+function refreshCascadingFilters(){
+
+  const fJenis =
+    document.getElementById("fJenis");
+
+  const fLapangan =
+    document.getElementById("fLapangan");
+
+  const fIndustri =
+    document.getElementById("fIndustri");
+
+  const jenisVal =
+    fJenis.value;
+
+  // ==========================================
+  // LAPANGAN USAHA
+  // ==========================================
+
+  let scoped = RAW;
+
+  if(jenisVal){
+
+    scoped = scoped.filter(r =>
+      hasCategory(
+        r.JENIS_USAHA,
+        jenisVal
+      )
+    );
+
+  }
+
+  populateSelect(
+    fLapangan,
+    scoped.map(r => r.LAPANGAN_USAHA)
+  );
+
+  // ==========================================
+  // JENIS INDUSTRI
+  // ==========================================
+
+  let scoped2 = scoped;
+
+  if(fLapangan.value){
+
+    scoped2 = scoped2.filter(r =>
+      hasCategory(
+        r.LAPANGAN_USAHA,
+        fLapangan.value
+      )
+    );
+
+  }
+
+  populateSelect(
+    fIndustri,
+    scoped2.map(r => r.JENIS_INDUSTRI)
+  );
+
+}
+
+function hasCategory(value, selected){
+
+  if (!selected) return true;
+
+  return String(value || "")
+    .split(";")
+    .map(v => v.trim())
+    .filter(Boolean)
+    .includes(selected);
+
+}
+function getFilteredData(){
+
+  const jenis =
+    document.getElementById("fJenis").value;
+
+  const lapangan =
+    document.getElementById("fLapangan").value;
+
+  const industri =
+    document.getElementById("fIndustri").value;
+
+  const q =
+    document.getElementById("fSearch")
+      .value
+      .trim()
+      .toLowerCase();
+
+  return RAW.filter(r => {
+
+    if(
+      jenis &&
+      !hasCategory(r.JENIS_USAHA, jenis)
+    ) return false;
+
+    if(
+      lapangan &&
+      !hasCategory(r.LAPANGAN_USAHA, lapangan)
+    ) return false;
+
+    if(
+      industri &&
+      !hasCategory(r.JENIS_INDUSTRI, industri)
+    ) return false;
+
+    if(q){
+
+      const hay =
+        (
+          r.NAMA_PERUSAHAAN +
+          " " +
+          r.ALAMAT +
+          " " +
+          r.JENIS_PRODUK +
+          " " +
+          r.NAMA_PEMILIK
+        ).toLowerCase();
+
+      if(!hay.includes(q)) return false;
+
+    }
+
+    return true;
+
+  });
+
+}
+
+function renderMap(data){
+  markersLayer.clearLayers();
+  markerById = {};
+  let withCoords = 0;
+  const catCounts = computeCounts(data, colorByField);
+  const sorted = [...data].sort((a,b)=> (catCounts[b[colorByField]]||0) - (catCounts[a[colorByField]]||0)); // besar ke kecil
+  sorted.forEach(row=>{
+    if(row.LAT===null || row.LNG===null) return;
+    withCoords++;
+    const color = getCategoryColor(row[colorByField]);
+    const marker = L.marker([row.LAT, row.LNG], {icon: makeCircleIcon(color)});
+    marker.bindPopup(buildPopupHTML(row));
+    marker.on("click", ()=> highlightTableRow(row._id));
+    markersLayer.addLayer(marker);
+    markerById[row._id] = marker;
+  });
+  document.getElementById("statPeta").textContent = withCoords;
+  document.getElementById("mapTag").textContent = withCoords + " titik ditampilkan";
+}
+
+function renderTable(data){
+  dt.clear();
+  dt.rows.add(data.map(r=>[
+    r.NO,
+    r.JENIS_USAHA ? `<span class="tag-usaha">${r.JENIS_USAHA}</span>` : "-",
+    r.LAPANGAN_USAHA || "-",
+    r.JENIS_INDUSTRI || "-",
+    r.NAMA_PERUSAHAAN
+  ? r.NAMA_PERUSAHAAN.replace(
+      /\s*(\([^)]*\))/g,
+      '<br>$1'
+    )
+  : "-",
+    r.NAMA_PEMILIK || "-",
+    r.ALAMAT || "-",
+    r.JENIS_PRODUK || "-",
+    r.TK_PRIA!==null ? r.TK_PRIA : "-",
+    r.TK_WANITA!==null ? r.TK_WANITA : "-",
+    (()=>{ const wa = waLink(r.KONTAK); return wa ? `<a class="cell-btn wa-cell-btn" href="${wa}" target="_blank" rel="noopener" title="${r.KONTAK}">WA</a>` : `<span class="cell-btn-disabled">–</span>`; })(),
+    (r.LAT!==null && r.LNG!==null) ? `<a class="cell-btn maps-cell-btn" href="https://www.google.com/maps?q=${r.LAT},${r.LNG}" target="_blank" rel="noopener" title="Lihat di peta">📍</a>` : `<span class="cell-btn-disabled">–</span>`
+  ]));
+  dt.draw();
+  // attach ids to rows for click-to-pan
+  dt.rows().every(function(){
+    const idx = this.index();
+    const node = this.node();
+    node.dataset.rowid = data[idx]._id;
+  });
+}
+
+function highlightTableRow(id){
+  document.querySelectorAll("#dataTable tbody tr").forEach(tr=>tr.classList.remove("row-selected"));
+  const tr = document.querySelector(`#dataTable tbody tr[data-rowid="${id}"]`);
+  if(tr){
+    tr.classList.add("row-selected");
+    tr.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+}
+
+function computeCounts(data, field){
+  const counts = {};
+  data.forEach(r=>{
+    const key = r[field] || "Tidak diketahui";
+    counts[key] = (counts[key]||0) + 1;
+  });
+  return counts;
+}
+
+function renderChart(data){
+  const field = document.getElementById("chartVar").value;
+  const type = document.getElementById("chartType").value;
+  const counts = computeCounts(data, field);
+  const entries = Object.entries(counts).sort((a,b)=> b[1]-a[1]); // besar ke kecil
+  // Label sumbu X: tampilkan maksimal 2 kata pertama
+const labels = entries.map(e => {
+  const words = String(e[0]).trim().split(/\s+/);
+  return words.length > 2
+    ? words.slice(0, 2).join(" ") + "..."
+    : e[0];
+});
+
+const values = entries.map(e=>e[1]);
+  const colors = labels.map((l,i)=> CATEGORY_COLORS[l] || CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]);
+
+  const isCircular = (type==="pie" || type==="doughnut");
+  const chartInner = document.getElementById("chartInner");
+  const wrapWidth = document.querySelector(".chart-canvas-wrap").clientWidth;
+
+  if(isCircular){
+    chartInner.style.width = "100%";
+  } else {
+    const neededWidth = labels.length * 52;
+    chartInner.style.width = Math.max(wrapWidth, neededWidth) + "px";
+  }
+
+  const ctx = document.getElementById("chartCanvas").getContext("2d");
+  if(chart) chart.destroy();
+
+  chart = new Chart(ctx, {
+    type: type,
+    data: {
+      labels: labels,
+      datasets: [{
+        label: CHART_LABELS[field] || field,
+        data: values,
+        backgroundColor: isCircular ? colors : "rgba(255,150,68,0.55)",
+        borderColor: isCircular ? "#FFFDF1" : "#FF9644",
+        borderWidth: isCircular ? 2 : 1,
+        borderRadius: isCircular ? 0 : 4,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: isCircular, position:"bottom", labels:{ boxWidth:11, font:{size:10.5}, color:"#562F00" } },
+        tooltip: {
+  callbacks: {
+    title: (items) => {
+      const index = items[0].dataIndex;
+      return entries[index][0];
+    },
+    label: (c) => ` ${c.formattedValue} usaha`
+  }
+}
+      },
+      scales: isCircular ? {} : {
+        x: { ticks: { autoSkip:false, maxRotation:60, minRotation:45, font:{size:10.5}, color:"#7a5a3a" }, grid:{ display:false } },
+        y: { beginAtZero:true, ticks:{ precision:0, color:"#7a5a3a" }, grid:{ color:"#FFE7C9" } }
+      }
+    }
+  });
+}
+
+function applyFilters(){
+  refreshCascadingFilters();
+  const data = getFilteredData();
+  document.getElementById("resultCount").textContent = data.length + " usaha ditemukan";
+  renderMap(data);
+  renderTable(data);
+  renderChart(data);
+}
+
+function initFilterOptions(){
+  populateSelect(document.getElementById("fJenis"), RAW.map(r=>r.JENIS_USAHA));
+  refreshCascadingFilters();
+}
+
+document.addEventListener("DOMContentLoaded", boot);
+
+function boot(){
+  map = L.map("map", {scrollWheelZoom:false}).setView([-8.5625, 115.378], 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  markersLayer = L.layerGroup().addTo(map);
+  buildSlsLayer();
+  slsLayer.addTo(map);
+  setTimeout(()=> map.invalidateSize(), 200);
+  window.addEventListener("resize", ()=> map.invalidateSize());
+
+  dt = $("#dataTable").DataTable({
+    data: [],
+    columns: [
+  {title:"No"},
+  {title:"Jenis Usaha"},
+  {title:"Lapangan Usaha"},
+  {title:"Jenis Industri"},
+  {title:"NAMA PERUSAHAAN<br>(TAHUN)", className:"text-center"},
+  {title:"Nama Pemilik", className:"text-center"},
+  {title:"Alamat", className:"text-center"},
+  {title:"Jenis Produk", className:"text-center"},
+  {title:"TK Pria", className:"text-center"},
+  {title:"TK Wanita", className:"text-center"},
+  {title:"WA", className:"text-center"},
+  {title:"Maps", className:"text-center"}
+],
+    pageLength: 10,
+    lengthMenu: [10,25,50,100],
+    language: {
+      search: "Cari:",
+      lengthMenu: "Tampilkan _MENU_ data",
+      info: "Menampilkan _START_–_END_ dari _TOTAL_ data",
+      infoEmpty: "Tidak ada data",
+      infoFiltered: "(difilter dari _MAX_ total data)",
+      zeroRecords: "Data tidak ditemukan",
+      paginate: {previous:"‹", next:"›"}
+    }
+  });
+
+ $("#dataTable tbody").on("click", "tr", function(e){
+
+  // Kalau yang diklik adalah tombol/link WA atau Maps,
+  // jangan jalankan aksi klik baris
+  if($(e.target).closest("a").length) return;
+
+  const id = this.dataset.rowid;
+  const marker = markerById[id];
+
+  if(marker){
+
+    // Scroll halaman menuju peta
+    document.getElementById("map").scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    // Pindahkan peta ke lokasi usaha
+    setTimeout(() => {
+
+      map.flyTo(
+        marker.getLatLng(),
+        18,
+        {
+          duration: 0.8
+        }
+      );
+
+      // Buka popup usaha
+      marker.openPopup();
+
+    }, 400);
+
+  }
+
+});
+  Papa.parse(CSV_URL, {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    complete: function(results){
+      RAW = results.data.map((row, i)=>({
+        _id: "r"+i,
+        NO: cleanTxt(row["NO."]),
+        JENIS_USAHA: cleanTxt(row["Jenis Usaha"]),
+        LAPANGAN_USAHA: cleanTxt(row["LAPANGAN USAHA"]),
+        JENIS_INDUSTRI: cleanTxt(row["JENIS INDUSTRI"]),
+        NAMA_PERUSAHAAN: cleanTxt(row["NAMA PERUSAHAAN"]),
+        NAMA_PEMILIK: cleanTxt(row["NAMA PEMILIK"]),
+        ALAMAT: cleanTxt(row["ALAMAT"]),
+        JENIS_PRODUK: cleanTxt(row["JENIS PRODUK"]),
+        TK_PRIA: parseNum(row["TK PRIA"]),
+        TK_WANITA: parseNum(row["TK WANITA"]),
+        LAT: parseCoord(row["LATITUDE"]),
+        LNG: parseCoord(row["LONGITUDE"]),
+        KONTAK: cleanTxt(row["KONTAK PERSON"]),
+        EMAIL: cleanTxt(row["EMAIL"])
+      })).filter(r => r.NAMA_PERUSAHAAN !== "" || r.NO !== "");
+
+      document.getElementById("statTotal").textContent = RAW.length;
+      document.getElementById("statJenis").textContent = new Set(RAW.map(r=>r.JENIS_USAHA).filter(Boolean)).size;
+
+      buildCategoryColors(RAW, colorByField);
+      buildLegend();
+      initFilterOptions();
+      applyFilters();
+
+      const bounds = markersLayer.getBounds();
+      if(bounds.isValid()) map.fitBounds(bounds.pad(0.15));
+    },
+    error: function(err){
+      document.getElementById("mapTag").textContent = "Gagal memuat data";
+      console.error(err);
+    }
+  });
+
+  ["fJenis","fLapangan","fIndustri"].forEach(id=>{
+    document.getElementById(id).addEventListener("change", ()=>{
+      // reset dependent filters when a parent changes
+      if(id==="fJenis"){ document.getElementById("fLapangan").value=""; document.getElementById("fIndustri").value=""; }
+      if(id==="fLapangan"){ document.getElementById("fIndustri").value=""; }
+      applyFilters();
+    });
+  });
+  document.getElementById("fSearch").addEventListener("input", ()=>applyFilters());
+  document.getElementById("toggleSls").addEventListener("change", function(){
+    if(this.checked){
+      slsLayer.addTo(map);
+      if(!document.getElementById("slsLegend")) slsLegendControl.addTo(map);
+    } else {
+      map.removeLayer(slsLayer);
+      if(slsLegendControl) map.removeControl(slsLegendControl);
+    }
+  });
+  document.getElementById("fColorBy").addEventListener("change", function(){
+    colorByField = this.value;
+    buildCategoryColors(RAW, colorByField);
+    buildLegend();
+    renderMap(getFilteredData());
+  });
+  document.getElementById("chartVar").addEventListener("change", ()=> renderChart(getFilteredData()));
+  document.getElementById("chartType").addEventListener("change", ()=> renderChart(getFilteredData()));
+  document.getElementById("btnReset").addEventListener("click", ()=>{
+    document.getElementById("fJenis").value="";
+    document.getElementById("fLapangan").value="";
+    document.getElementById("fIndustri").value="";
+    document.getElementById("fSearch").value="";
+    applyFilters();
+    const bounds = markersLayer.getBounds();
+    if(bounds.isValid()) map.fitBounds(bounds.pad(0.15));
+  });
+}
+</script>
+</body>
+</html>
